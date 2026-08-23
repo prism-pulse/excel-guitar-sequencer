@@ -1,0 +1,60 @@
+================================================================================
+  Excelギターシーケンサー 技術仕様書 (SpecSheet.txt)
+  バージョン: 1.0
+================================================================================
+
+1. システム概要・アーキテクチャ
+--------------------------------------------------------------------------------
+本システムは、Microsoft Excel のワークシートをギターフレーズ・コード入力用GUI
+（3オクターブ・ピアノロール型シーケンサー）として利用し、Windows標準MIDI音源
+（winmm.dll）による和音・単音の直接発音、および外部Pythonプロセスとの連携による
+DAW用MIDIファイル出力を実現したハイブリッド構成の音楽制作支援ツールです。
+
+【処理フロー】
+[Excel Worksheet (アコギアルペジオ / ロックリフ / カッティング / ジャズ / 新規作成)]
+      │ (ギター音階 'x' (同一列に複数入力で和音) & BPM & 音色番号入力)
+      ├── ユーザーが [ 🎵 直接再生 (Python不要) ] をクリック
+      │     ▼
+      │   [Excel VBA: PlayGuitarDirect]
+      │     │ 1. midiOutOpen で MIDI デバイスを初期化
+      │     │ 2. Program Change (&HC0) で指定ギター音色 (GM 25〜32) に切り替え
+      │     │ 3. 列 (16分音符) ごとに複数音 (和音) の NoteOn (&H90) / NoteOff (&H80) を送信
+      │     │ 4. Sleep (高精度ミリ秒) で待機 (Escキーで即時中断)
+      │     ▼
+      │   [🔊 PCスピーカー / ヘッドフォン (和音直接再生)]
+      │
+      └── ユーザーが [ 💾 MIDI出力 (DAW用) ] をクリック
+            ▼
+          [Excel VBA: GenerateMIDIFile]
+            │ 1. guitar_pattern_data.csv に (Note, Velocity, StartTime, Duration) を出力
+            │ 2. WScript.Shell で Python スクリプトを非表示同期実行 (黒い画面なし)
+            ▼
+          [Python: generate_midi_from_excel_text.py]
+            │ 1. pretty_midi でポリフォニックギタートラック (is_drum=False, program) を構築
+            │ 2. generated_guitar_pattern.mid を書き出し (4800 ticks/beat)
+            ▼
+          [Excel 上で完了メッセージをポップアップ表示 💬]
+
+
+2. モジュール構成 & ファイル詳細
+--------------------------------------------------------------------------------
+(1) Excel ワークブック構成 (Excelギターシーケンサー.xlsm)
+  - 「はじめに」: 使い方ガイド、音階・音色一覧、準備手順
+  - 「アコギアルペジオ」: C -> G -> Am -> F 分散和音 (BPM 110, GM 26)
+  - 「ロックリフ」: E -> G -> A パワーコードリフ (BPM 130, GM 31)
+  - 「ファンクカッティング」: E9コード 16分カッティング (BPM 115, GM 29)
+  - 「ジャズコード」: Dm7 -> G7 -> Cmaj7 テンションコード (BPM 100, GM 27)
+  - 「新規作成」: 空のピアノロールグリッド (BPM 120, GM 26)
+
+(2) Excel VBA モジュール (excel/vba_export/modGuitarSequencer.bas)
+  - PlayGuitarDirect: 和音（ポリフォニック）対応直接発音ルーチン。
+  - GenerateMIDIFile: バックグラウンド Python 連携による MIDI 出力ルーチン。
+  - ClearActivePattern: 入力領域 (B2:AG38) を一括消去するサブルーチン。
+  - LoadSettings: settings.ini の純粋VBAパーサー。
+  - CreateGuitarNoteMap: 音階名と MIDI ノート番号の対応辞書。
+  - ExportGuitarPatternToCSV: 和音パターンを CSV へ書き出すサブルーチン。
+
+(3) 音階仕様 (E2〜E5 / 37音階)
+  - 範囲: 6弦開放 E2 (MIDI Note 40) 〜 E5 (MIDI Note 76)
+  - 鍵盤配色: 白鍵（F1F5F9） / 黒鍵（334155）
+================================================================================

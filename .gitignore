@@ -1,0 +1,32 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Visual Studio Code
+.vscode/
+*.code-workspace
+
+# Subversion / Git
+.git/
+.svn/
+
+# Excel 一時ファイル (チルダ付き)
+~$*.xlsx
+~$*.xlsm
+~$*.xls
+
+# 実行時生成物・中間ファイル
+guitar_pattern_data.csv
+generated_guitar_pattern.mid
+
+# OS 一時ファイル
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# ビルド・リリース一時ファイル
+dist/
+build/
+*.spec
